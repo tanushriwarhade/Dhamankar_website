@@ -1,0 +1,186 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model AdminUser {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         String   @default("ADMIN") // ADMIN, SUPERADMIN, MANAGER
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Category {
+  id          String    @id @default(cuid())
+  name        String
+  slug        String    @unique
+  description String?
+  image       String?
+  isActive    Boolean   @default(true)
+  sortOrder   Int       @default(0)
+  products    Product[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Collection {
+  id          String    @id @default(cuid())
+  name        String
+  slug        String    @unique
+  description String?
+  image       String?
+  bannerImage String?
+  isFeatured  Boolean   @default(false)
+  isActive    Boolean   @default(true)
+  sortOrder   Int       @default(0)
+  products    Product[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Product {
+  id               String         @id @default(cuid())
+  name             String
+  slug             String         @unique
+  description      String
+  shortDescription String?
+  price            Float?
+  originalPrice    Float?
+  sku              String?        @unique
+  purity           String?        // e.g. "925 Sterling Silver"
+  metal            String?        // e.g. "Sterling Silver"
+  weight           Float?         // in grams
+  sizeOptions      String?        // comma-separated e.g. "7, 8, 9" or "Adjustable"
+  isAvailable      Boolean        @default(true)
+  isFeatured       Boolean        @default(false)
+  isNewArrival     Boolean        @default(false)
+  viewsCount       Int            @default(0)
+  
+  categoryId       String
+  category         Category       @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  
+  collectionId     String?
+  collection       Collection?    @relation(fields: [collectionId], references: [id], onDelete: SetNull)
+  
+  images           ProductImage[]
+  enquiries        Enquiry[]
+  wishlistItems    WishlistItem[]
+  
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+}
+
+model ProductImage {
+  id        String   @id @default(cuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  url       String
+  altText   String?
+  isPrimary Boolean  @default(false)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+}
+
+model Customer {
+  id        String    @id @default(cuid())
+  name      String
+  email     String?
+  phone     String
+  city      String?
+  notes     String?
+  enquiries Enquiry[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model Enquiry {
+  id          String    @id @default(cuid())
+  name        String
+  email       String?
+  phone       String
+  message     String
+  productName String?
+  productSlug String?
+  status      String    @default("NEW") // NEW, IN_PROGRESS, RESOLVED, CLOSED
+  followUpNote String?
+  
+  customerId  String?
+  customer    Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  
+  productId   String?
+  product     Product?  @relation(fields: [productId], references: [id], onDelete: SetNull)
+  
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model WishlistItem {
+  id        String   @id @default(cuid())
+  sessionId String
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([sessionId, productId])
+}
+
+model NewsletterSubscriber {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  isActive     Boolean  @default(true)
+  subscribedAt DateTime @default(now())
+}
+
+model SiteSettings {
+  id                  String   @id @default("settings-default")
+  brandName           String   @default("Dhamankar Silver & Sons")
+  tagline             String   @default("Elegance That Lasts Beyond Time")
+  phone               String   @default("+91 98765 43210")
+  whatsappNumber      String   @default("+919876543210")
+  email               String   @default("concierge@dhamankarsilver.com")
+  address             String   @default("Heritage Silver Lane, Luxury Boulevard, Mumbai, Maharashtra 400001")
+  storeHours          String   @default("Mon - Sat: 11:00 AM - 8:30 PM | Sunday: By Appointment")
+  mapEmbedUrl         String?
+  instagramUrl        String   @default("https://instagram.com/dhamankarsilver")
+  facebookUrl         String   @default("https://facebook.com/dhamankarsilver")
+  announcementText    String   @default("Complimentary Royal Hallmarked Packaging & Insured Concierge Delivery Across India")
+  announcementEnabled Boolean  @default(true)
+  isCheckoutEnabled   Boolean  @default(false)
+  
+  heroHeading         String   @default("Elegance That Lasts Beyond Time.")
+  heroSubheading      String   @default("Discover timeless silver craftsmanship, designed to celebrate life's most beautiful moments.")
+  
+  aboutHeading        String   @default("An Expression of Timeless Elegance.")
+  aboutContent        String   @default("At Dhamankar Silver & Sons, our pursuit of perfection is immortalized in pure 925 sterling silver. Every creation balances architectural precision, royal grace, and generational artistry.")
+  
+  swanStoryHeading    String   @default("Grace in Every Detail.")
+  swanStoryContent    String   @default("The royal swan motif embodies grace, purity, and timeless poise. Crafted with poetic curvature and brilliant metallic reflections, it stands as the signature seal of Dhamankar Silver & Sons.")
+  
+  craftHeading        String   @default("Crafted With Precision. Designed With Grace.")
+  craftContent        String   @default("Each piece undergoes rigorous hand-polishing, intricate pavé setting, and hallmark certification to achieve mirror-like brilliance that endures across generations.")
+  
+  seoTitle            String   @default("Dhamankar Silver & Sons | Luxury 925 Sterling Silver Jewellery")
+  seoDescription      String   @default("Explore Dhamankar Silver & Sons for timeless 925 sterling silver jewellery, artisanal necklaces, rings, bangles, and bridal masterpieces.")
+  
+  updatedAt           DateTime @updatedAt
+}
+
+model HomepageBanner {
+  id         String   @id @default(cuid())
+  title      String
+  subtitle   String?
+  image      String
+  link       String   @default("/collections")
+  buttonText String   @default("Explore Collection")
+  isActive   Boolean  @default(true)
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
